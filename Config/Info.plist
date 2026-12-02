@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSBonjourServices</key>
+	<array/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Mova uses Face ID to keep your translations private.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mova can show live translations in a browser on another device on your Wi-Fi. This is off unless you turn it on.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mova listens only when you choose microphone translation, so it can translate what is said near you.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Mova reads text in the photos and screenshots you pick so it can translate them.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Mova turns speech into text on your iPhone so it can be translated.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>screen-capture</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mova.ipa</title>
+<link rel="stylesheet" href="brand.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") || "dark";</script>
+<style>
+  body { width: 1280px; height: 640px; }
+  .frame { width: 1280px; height: 640px; display: grid; grid-template-columns: 300px 1fr; align-items: center; column-gap: 72px; padding: 0 128px; }
+  /* The app icon: glyph on the icon's dark fill. */
+  .icon { width: 300px; height: 300px; border-radius: 68px; background: #ffffff; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--hair); }
+  :root[data-theme="dark"] .icon { background: #121212; }
+  .icon .glyph { width: 210px; height: 210px; }
+  :root[data-theme="dark"] .icon .glyph path { fill: #fff; }
+  :root:not([data-theme="dark"]) .icon .glyph path { fill: #000; }
+  .text { display: flex; flex-direction: column; gap: 22px; }
+  .file { font-size: 76px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .what { font-size: 26px; line-height: 1.4; font-weight: 500; }
+  .how { font-size: 19px; line-height: 1.5; color: var(--quiet); border-top: 1px solid var(--hair); padding-top: 20px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="icon">
+    <svg class="glyph" viewBox="150 180 740 660" aria-hidden="true">
+      <path d="M174 494 A307 307 0 0 1 788 494 Z"/>
+      <path d="M250 530 A307 307 0 0 0 864 530 Z"/>
+    </svg>
+  </div>
+  <div class="text">
+    <span class="file">Mova.ipa</span>
+    <p class="what">The iPhone app, ready to install with your own Apple ID.</p>
+    <p class="how">Sign and install it with a sideloading tool such as Sideloadly or AltStore. Needs iOS 26 or later.</p>
+  </div>
+</div>
+</body>
+</html>

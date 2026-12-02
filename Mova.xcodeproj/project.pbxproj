@@ -1,0 +1,626 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000078 /* MovaBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* MovaBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A100000000000000000000B9 /* MovaLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B1 /* MovaLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000010;
+			remoteInfo = Mova;
+		};
+		A10000000000000000000079 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000070;
+			remoteInfo = MovaBroadcast;
+		};
+		A100000000000000000000BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A100000000000000000000B0;
+			remoteInfo = MovaLive;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000077 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000078 /* MovaBroadcast.appex in Embed Foundation Extensions */,
+				A100000000000000000000B9 /* MovaLive.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000011 /* Mova.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mova.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000021 /* MovaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MovaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000030 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000071 /* MovaBroadcast.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MovaBroadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000091 /* Mova.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mova.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A100000000000000000000B1 /* MovaLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MovaLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A100000000000000000000BC /* Exceptions for "Shared" folder in "MovaLive" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = ( AdaptivePacer.swift, BroadcastHandoff.swift, FrameThrottle.swift, JSONCoding.swift, LanguageVariants.swift, OCRService.swift, TextBox.swift, );
+			target = A100000000000000000000B0 /* MovaLive */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A10000000000000000000012 /* Mova */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Mova; sourceTree = "<group>"; };
+		A10000000000000000000022 /* MovaTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MovaTests; sourceTree = "<group>"; };
+		A10000000000000000000072 /* MovaBroadcast */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MovaBroadcast; sourceTree = "<group>"; };
+		A10000000000000000000073 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A100000000000000000000BC /* Exceptions for "Shared" folder in "MovaLive" target */, ); path = Shared; sourceTree = "<group>"; };
+		A10000000000000000000092 /* MovaMac */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MovaMac; sourceTree = "<group>"; };
+		A100000000000000000000B2 /* MovaLive */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MovaLive; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000013 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000023 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000075 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000094 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A100000000000000000000B4 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000012 /* Mova */,
+				A10000000000000000000073 /* Shared */,
+				A10000000000000000000092 /* MovaMac */,
+				A10000000000000000000072 /* MovaBroadcast */,
+				A100000000000000000000B2 /* MovaLive */,
+				A10000000000000000000022 /* MovaTests */,
+				A10000000000000000000031 /* Config */,
+				A10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000011 /* Mova.app */,
+				A10000000000000000000021 /* MovaTests.xctest */,
+				A10000000000000000000071 /* MovaBroadcast.appex */,
+				A100000000000000000000B1 /* MovaLive.appex */,
+				A10000000000000000000091 /* Mova.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000031 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000030 /* Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000010 /* Mova */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Mova" */;
+			buildPhases = (
+				A10000000000000000000014 /* Sources */,
+				A10000000000000000000013 /* Frameworks */,
+				A10000000000000000000015 /* Resources */,
+				A10000000000000000000077 /* Embed Foundation Extensions */,
+			);
+			buildRules = ( );
+			dependencies = (
+				A1000000000000000000007A /* PBXTargetDependency */,
+				A100000000000000000000BB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000012 /* Mova */,
+				A10000000000000000000073 /* Shared */,
+			);
+			name = Mova;
+			productName = Mova;
+			productReference = A10000000000000000000011 /* Mova.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000024 /* MovaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "MovaTests" */;
+			buildPhases = (
+				A10000000000000000000025 /* Sources */,
+				A10000000000000000000023 /* Frameworks */,
+				A10000000000000000000026 /* Resources */,
+			);
+			buildRules = ( );
+			dependencies = (
+				A10000000000000000000027 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000022 /* MovaTests */,
+			);
+			name = MovaTests;
+			productName = MovaTests;
+			productReference = A10000000000000000000021 /* MovaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A10000000000000000000070 /* MovaBroadcast */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000080 /* Build configuration list for PBXNativeTarget "MovaBroadcast" */;
+			buildPhases = (
+				A10000000000000000000074 /* Sources */,
+				A10000000000000000000075 /* Frameworks */,
+				A10000000000000000000076 /* Resources */,
+			);
+			buildRules = ( );
+			dependencies = ( );
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000072 /* MovaBroadcast */,
+				A10000000000000000000073 /* Shared */,
+			);
+			name = MovaBroadcast;
+			productName = MovaBroadcast;
+			productReference = A10000000000000000000071 /* MovaBroadcast.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A10000000000000000000090 /* MovaMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000096 /* Build configuration list for PBXNativeTarget "MovaMac" */;
+			buildPhases = (
+				A10000000000000000000093 /* Sources */,
+				A10000000000000000000094 /* Frameworks */,
+				A10000000000000000000095 /* Resources */,
+			);
+			buildRules = ( );
+			dependencies = ( );
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000092 /* MovaMac */,
+				A10000000000000000000073 /* Shared */,
+			);
+			name = MovaMac;
+			productName = MovaMac;
+			productReference = A10000000000000000000091 /* Mova.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A100000000000000000000B0 /* MovaLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A100000000000000000000B6 /* Build configuration list for PBXNativeTarget "MovaLive" */;
+			buildPhases = (
+				A100000000000000000000B3 /* Sources */,
+				A100000000000000000000B4 /* Frameworks */,
+				A100000000000000000000B5 /* Resources */,
+			);
+			buildRules = ( );
+			dependencies = ( );
+			fileSystemSynchronizedGroups = (
+				A100000000000000000000B2 /* MovaLive */,
+				A10000000000000000000073 /* Shared */,
+			);
+			name = MovaLive;
+			productName = MovaLive;
+			productReference = A100000000000000000000B1 /* MovaLive.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A10000000000000000000010 = { CreatedOnToolsVersion = 27.2; };
+					A10000000000000000000024 = { CreatedOnToolsVersion = 27.2; TestTargetID = A10000000000000000000010; };
+					A10000000000000000000070 = { CreatedOnToolsVersion = 27.2; };
+					A100000000000000000000B0 = { CreatedOnToolsVersion = 27.2; };
+					A10000000000000000000090 = { CreatedOnToolsVersion = 27.2; };
+				};
+			};
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "Mova" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, );
+			mainGroup = A10000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000010 /* Mova */,
+				A10000000000000000000024 /* MovaTests */,
+				A10000000000000000000090 /* MovaMac */,
+				A10000000000000000000070 /* MovaBroadcast */,
+				A100000000000000000000B0 /* MovaLive */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000015 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000026 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000076 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000095 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A100000000000000000000B5 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000014 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000025 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000074 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000093 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		A100000000000000000000B3 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000027 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000010 /* Mova */;
+			targetProxy = A10000000000000000000020 /* PBXContainerItemProxy */;
+		};
+		A1000000000000000000007A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000070 /* MovaBroadcast */;
+			targetProxy = A10000000000000000000079 /* PBXContainerItemProxy */;
+		};
+		A100000000000000000000BB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A100000000000000000000B0 /* MovaLive */;
+			targetProxy = A100000000000000000000BA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ( "DEBUG=1", "$(inherited)", );
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000041 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mova.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mova.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A10000000000000000000051 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.MovaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mova.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mova";
+			};
+			name = Debug;
+		};
+		A10000000000000000000052 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.MovaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mova.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mova";
+			};
+			name = Release;
+		};
+		A10000000000000000000081 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/MovaBroadcast.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MovaBroadcast-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova.Broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000082 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/MovaBroadcast.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MovaBroadcast-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova.Broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A10000000000000000000097 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "macOS treats your iPhone's screen as a camera. Mova reads it to find text and translate it on this Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "While Mova shows your iPhone's screen, iOS sends the iPhone's sound to this Mac. Mova plays it through your speakers. It isn't recorded.";
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/../Frameworks", );
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.MovaMac;
+				PRODUCT_MODULE_NAME = MovaMac;
+				SWIFT_OBJC_BRIDGING_HEADER = "MovaMac/MovaMac-Bridging-Header.h";
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				USER_HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Vendor/UxPlay/lib", );
+				GCC_PREPROCESSOR_DEFINITIONS = ( "$(inherited)", EXTERNAL_DNS_SD, UXPLAY_HAVE_APPLE_P2P, );
+				OTHER_LDFLAGS = ( "$(inherited)", "$(SRCROOT)/Vendor/UxPlayLib/libmova_uxplay.a", );
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mova turns speech in your iPhone's sound into text on this Mac, so it can translate it. Nothing is sent anywhere.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Mova shows up as an AirPlay receiver on your Wi-Fi, so you can mirror your iPhone to it without a cable.";
+				PRODUCT_NAME = Mova;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000098 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "macOS treats your iPhone's screen as a camera. Mova reads it to find text and translate it on this Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "While Mova shows your iPhone's screen, iOS sends the iPhone's sound to this Mac. Mova plays it through your speakers. It isn't recorded.";
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/../Frameworks", );
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.MovaMac;
+				PRODUCT_MODULE_NAME = MovaMac;
+				SWIFT_OBJC_BRIDGING_HEADER = "MovaMac/MovaMac-Bridging-Header.h";
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				USER_HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Vendor/UxPlay/lib", );
+				GCC_PREPROCESSOR_DEFINITIONS = ( "$(inherited)", EXTERNAL_DNS_SD, UXPLAY_HAVE_APPLE_P2P, );
+				OTHER_LDFLAGS = ( "$(inherited)", "$(SRCROOT)/Vendor/UxPlayLib/libmova_uxplay.a", );
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mova turns speech in your iPhone's sound into text on this Mac, so it can translate it. Nothing is sent anywhere.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Mova shows up as an AirPlay receiver on your Wi-Fi, so you can mirror your iPhone to it without a cable.";
+				PRODUCT_NAME = Mova;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A100000000000000000000B7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MovaLive-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova.Live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A100000000000000000000B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MovaLive-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mova;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.mova.Mova.Live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Mova" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A10000000000000000000041 /* Debug */, A10000000000000000000042 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "MovaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A10000000000000000000051 /* Debug */, A10000000000000000000052 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000060 /* Build configuration list for PBXProject "Mova" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A10000000000000000000061 /* Debug */, A10000000000000000000062 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000080 /* Build configuration list for PBXNativeTarget "MovaBroadcast" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A10000000000000000000081 /* Debug */, A10000000000000000000082 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000096 /* Build configuration list for PBXNativeTarget "MovaMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A10000000000000000000097 /* Debug */, A10000000000000000000098 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A100000000000000000000B6 /* Build configuration list for PBXNativeTarget "MovaLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A100000000000000000000B7 /* Debug */, A100000000000000000000B8 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}

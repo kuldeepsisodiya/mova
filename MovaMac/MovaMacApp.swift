@@ -1,0 +1,131 @@
+import SwiftUI
+
+@main
+struct MovaMacApp: App {
+    @State private var session = MacSession()
+
+    var body: some Scene {
+        Window("Mova", id: "main") {
+            MainView()
+                .environment(session)
+                .frame(minWidth: 940, minHeight: 680)
+                .task {
+                    FeedWindowController.shared.install(session: session)
+                    FeedSelfTest.runIfRequested()
+                    await session.bootstrap()
+                    LayoutSnapshot.writeIfRequested(session: session)
+                }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowBackgroundDragBehavior(.enabled)
+        .defaultSize(width: 1180, height: 820)
+        .commands {
+            CommandMenu("Translation") {
+                Button(session.phase == .live ? "Stop" : "Start") {
+                    session.phase == .live ? session.stop() : session.start()
+                }
+                .keyboardShortcut("r", modifiers: .command)
+                Button(session.isHeld ? "Resume translation" : "Hold translation") { session.setHeld(!session.isHeld) }
+                    .disabled(session.phase != .live)
+                Button("Rename AirPlay receiver…") { session.renamingReceiver = true }
+                Divider()
+                Toggle("Translate screen text", isOn: $session.translatesScreen)
+                    .keyboardShortcut("1", modifiers: [.command, .option])
+                Toggle("Translate speech", isOn: $session.translatesSpeech)
+                    .keyboardShortcut("2", modifiers: [.command, .option])
+                Button("Clear transcript") { session.clearHistory() }
+                    .keyboardShortcut(.delete, modifiers: [.command, .shift])
+                    .disabled(session.history.isEmpty)
+                Divider()
+                Toggle("Show translations over the iPhone", isOn: $session.showsOverlay)
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                Toggle("Read new translations aloud", isOn: $session.readsAloud)
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                Toggle("Keep Mova above other windows", isOn: $session.keepsOnTop)
+                    .keyboardShortcut("f", modifiers: [.command, .option])
+                Divider()
+                Button("Save translated screenshot…") { session.saveScreenshot() }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                    .disabled(!session.canSaveScreenshot)
+                Button("Copy history") { session.copyHistory() }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(session.history.isEmpty)
+                Button("Save history as text…") { session.saveHistory() }
+                    .disabled(session.history.isEmpty)
+            }
+        }
+
+        Settings {
+            SettingsView()
+                .environment(session)
+        }
+
+        Window("Subtitles", id: "subtitles") {
+            SubtitleView()
+                .environment(session)
+        }
+        .windowLevel(.floating)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 680, height: 150)
+        .defaultPosition(.bottom)
+    }
+}
+
+/// Lowercase wordmark with the seam cutting through the x-height, as on iPhone.
+struct Wordmark: View {
+    var size: CGFloat = 26
+    /// The colour behind the wordmark, which the seam is cut in.
+    var background: Color = Color(nsColor: .windowBackgroundColor)
+
+    var body: some View {
+        Text("mova")
+            .font(.system(size: size, weight: .bold))
+            .kerning(-size * 0.045)
+            .overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    Rectangle()
+                        .fill(background)
+                        .frame(height: max(1, size * 0.06))
+                        .offset(y: proxy.size.height * 0.58)
+                }
+                .allowsHitTesting(false)
+            }
+            .accessibilityLabel("Mova")
+    }
+}
+
+struct LiveDot: View {
+    var color: Color = .green
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dim = false
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 8, height: 8)
+            .opacity(dim ? 0.35 : 1)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { dim = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// `-MovaSnapshot <path>` writes a picture of the main window, for reviewing the layout without
+/// screen recording access.
+@MainActor
+enum LayoutSnapshot {
+    static func writeIfRequested(session: MacSession) {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "-MovaSnapshot"), index + 1 < arguments.count else { return }
+        let content = MainView()
+            .environment(session)
+            .frame(width: 1180, height: 820)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return }
+        let rep = NSBitmapImageRep(cgImage: image)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: arguments[index + 1]))
+    }
+}

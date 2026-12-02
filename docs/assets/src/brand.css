@@ -1,0 +1,57 @@
+/* Mova repo artwork. Monochrome; green means only "translating now". */
+:root {
+  --ink: #000000;
+  --paper: #ffffff;
+  --quiet: #6e6e73;
+  --hair: #d9d9de;
+  --live: #30d158;
+  --cut: var(--paper);
+}
+:root[data-theme="dark"] {
+  --ink: #ffffff;
+  --paper: #000000;
+  --quiet: #98989f;
+  --hair: #2c2c2e;
+  --live: #30d158;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--paper); color: var(--ink); }
+body {
+  font-family: system-ui, -apple-system, "SF Pro Display", "SF Pro Text", "PingFang TC", "Hiragino Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+.glyph path { fill: var(--ink); }
+.wordmark {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+/* The seam: a cut through the x-height, in the background colour. */
+.wordmark::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 58%;
+  height: 0.06em;
+  background: var(--paper);
+}
+.seam { height: 2px; background: var(--ink); }
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.live::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--live);
+}
+p { text-wrap: balance; }

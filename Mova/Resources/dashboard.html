@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Mova</title>
+<link rel="stylesheet" href="/dashboard.css">
+</head>
+<body data-view="lock">
+
+<!-- Lock screen. No translation content is requested until the password is accepted. -->
+<main id="lock" class="lock" aria-labelledby="lock-title">
+  <form id="login" class="lock-form" autocomplete="off" novalidate>
+    <h1 id="lock-title" class="wordmark" aria-label="Mova">mova</h1>
+    <p class="lock-hint">Enter the dashboard password shown in Mova on your iPhone.</p>
+    <div class="field">
+      <label for="password" class="visually-hidden">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             placeholder="Password" spellcheck="false" autocapitalize="off" required>
+      <button type="button" id="reveal" class="reveal" aria-pressed="false" aria-controls="password">Show</button>
+    </div>
+    <label class="check"><input type="checkbox" id="trusted"> Keep me signed in on this browser for 30 days</label>
+    <button type="submit" id="unlock" class="primary">Unlock</button>
+    <p id="login-error" class="error" role="alert" aria-live="assertive"></p>
+    <p id="connection-note" class="note"></p>
+  </form>
+</main>
+
+<!-- Live viewer -->
+<div id="viewer" class="viewer" hidden>
+  <header class="bar" role="toolbar" aria-label="Viewer controls">
+    <span class="wordmark small" aria-hidden="true">mova</span>
+    <span id="status" class="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting</span></span>
+    <span id="pair" class="pair"></span>
+    <span id="demo" class="demo" hidden title="Canned demo data, not a real translation">Demo</span>
+    <span id="latency" class="mono latency" title="Time from recognition to translation"></span>
+    <span class="spacer"></span>
+    <div class="segmented" role="radiogroup" aria-label="Source">
+      <button role="radio" aria-checked="true" data-filter="all">All</button>
+      <button role="radio" aria-checked="false" data-filter="audio">Audio</button>
+      <button role="radio" aria-checked="false" data-filter="screen">Screen</button>
+    </div>
+    <button class="icon" id="toggle-bilingual" aria-pressed="true" title="Show original (B)">Original</button>
+    <button class="icon" id="smaller" title="Smaller text (−)" aria-label="Smaller text">A−</button>
+    <button class="icon" id="larger" title="Larger text (+)" aria-label="Larger text">A+</button>
+    <button class="icon" id="fullscreen" title="Fullscreen (F)">Fullscreen</button>
+    <button class="icon" id="copy" title="Copy latest translation (C)">Copy</button>
+    <details class="more">
+      <summary class="icon" title="More options">More</summary>
+      <div class="menu" role="menu">
+        <button role="menuitem" id="position">Subtitles at the bottom</button>
+        <button role="menuitem" id="theme">Appearance: automatic</button>
+        <button role="menuitem" id="clear">Clear this view</button>
+        <button role="menuitem" id="lock-button">Lock</button>
+        <p class="shortcuts">Keys: F fullscreen, B original, + and − size, P position, T appearance, C copy, L lock</p>
+      </div>
+    </details>
+  </header>
+
+  <section id="stage" class="stage" aria-live="polite" aria-atomic="true" data-position="bottom">
+    <p id="live-original" class="original"></p>
+    <div class="seam" aria-hidden="true"></div>
+    <p id="live-translation" class="translation"></p>
+    <p id="empty" class="empty">Translations appear here as soon as Mova recognizes text or speech.</p>
+  </section>
+
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">Earlier<span id="retention" class="retention"></span></h2>
+    <ol id="history-list" reversed></ol>
+  </section>
+</div>
+
+<p id="toast" class="toast" role="status" aria-live="polite"></p>
+<script src="/dashboard.js"></script>
+</body>
+</html>

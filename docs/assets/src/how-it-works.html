@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>How Mova works</title>
+<link rel="stylesheet" href="brand.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") || "light";</script>
+<style>
+  body { width: 1600px; height: 600px; }
+  .frame {
+    width: 1600px; height: 600px;
+    display: grid;
+    grid-template-columns: 300px 1fr 420px 1fr 420px;
+    align-items: center;
+    padding: 0 88px;
+  }
+  .step { display: flex; flex-direction: column; gap: 14px; }
+  .step h3 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .step p { font-size: 18px; line-height: 1.45; color: var(--quiet); }
+  .link { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 20px; }
+  .link .seam { width: 100%; height: 2px; }
+  .link span { font-size: 15px; color: var(--quiet); font-weight: 500; white-space: nowrap; }
+
+  /* iPhone: proportions of a 1179 x 2556 screen. */
+  .phone {
+    width: 170px; height: 352px;
+    border: 3px solid var(--ink);
+    border-radius: 34px;
+    padding: 46px 16px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    position: relative;
+  }
+  .phone::before {
+    content: ""; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    width: 52px; height: 15px; border-radius: 8px; background: var(--ink);
+  }
+  .phone .row { font-size: 15px; font-weight: 500; padding-bottom: 10px; border-bottom: 1px solid var(--hair); }
+  .phone .row.dim { color: var(--quiet); }
+
+  .mac { display: flex; flex-direction: column; gap: 18px; }
+  .mac .card { border: 2px solid var(--ink); border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .mac .from { font-size: 17px; color: var(--quiet); }
+  .mac .seam { width: 44px; }
+  .mac .to { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+
+  .outs { display: flex; flex-direction: column; gap: 12px; }
+  .out { border: 1px solid var(--hair); border-radius: 14px; padding: 14px 18px; }
+  .out b { display: block; font-size: 18px; font-weight: 600; }
+  .out small { display: block; font-size: 15px; color: var(--quiet); margin-top: 3px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="step">
+    <div class="phone" aria-hidden="true">
+      <div class="row">設定</div>
+      <div class="row">無線區域網路</div>
+      <div class="row">藍牙</div>
+      <div class="row dim">Wi-Fi</div>
+    </div>
+    <h3>iPhone</h3>
+    <p>Mirrors over AirPlay or a cable, picture and sound.</p>
+  </div>
+
+  <div class="link"><div class="seam"></div><span>AirPlay or USB</span></div>
+
+  <div class="step mac">
+    <div class="card">
+      <span class="live">Translating</span>
+      <span class="from">無線區域網路</span>
+      <div class="seam"></div>
+      <span class="to">Wireless LAN</span>
+    </div>
+    <h3>Mova for Mac</h3>
+    <p>Reads the screen and listens to speech, then translates both on the Mac. Only the chosen language is translated.</p>
+  </div>
+
+  <div class="link"><div class="seam"></div><span>Live</span></div>
+
+  <div class="step">
+    <div class="outs">
+      <div class="out"><b>Transcript</b><small>Every line, screen and speech, to copy or save</small></div>
+      <div class="out"><b>Mova Feed in OBS</b><small>Window Capture, always available, no window in your way</small></div>
+      <div class="out"><b>Subtitles</b><small>A Browser Source for your stream</small></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
