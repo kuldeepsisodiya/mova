@@ -187,6 +187,7 @@ nonisolated final class FeedMirror: @unchecked Sendable {
 
     /// Shows nothing until the next frame, so a stopped session doesn't leave a frozen picture.
     func clear() {
+        lock.withLock { lastSize = nil } // report the next picture's size, whatever it is
         displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
 
@@ -200,8 +201,8 @@ nonisolated final class FeedMirror: @unchecked Sendable {
     /// a few milliseconds of GPU time.
     static let feedFramesPerSecond = 30.0
 
-    /// Also shows the frame in the feed window when it's open. Returns false: the main window
-    /// keeps showing the iPhone too, so the feed can sit behind it for OBS to capture.
+    /// Also shows the frame in the feed window. Returns false: the main window always draws its
+    /// own picture, so it stays steady while it's dragged.
     @discardableResult
     func enqueue(_ sample: CMSampleBuffer) -> Bool {
         offerToOBS(sample)

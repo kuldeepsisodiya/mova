@@ -30,9 +30,7 @@ nonisolated final class AirPlayCapture: NSObject, SCStreamOutput, SCStreamDelega
     private let queue = DispatchQueue(label: "app.mova.mac.airplay", qos: .userInitiated)
     private let lock = NSLock()
     private var stream: SCStream?
-    private var throttle = FrameThrottle(framesPerSecond: 4)
-    private var busy = false
-    private var handler: (@Sendable (CGImage) async -> Void)?
+    private let reader = FrameReader()
     private var onStop: (@Sendable (Error?) -> Void)?
 
     override init() {
@@ -54,16 +52,11 @@ nonisolated final class AirPlayCapture: NSObject, SCStreamOutput, SCStreamDelega
             .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
 
-    func start(framesPerSecond: Double,
-               onFrame: @escaping @Sendable (CGImage) async -> Void,
+    func start(onFrame: @escaping @Sendable (PhoneFrame) async -> Void,
                onStop: @escaping @Sendable (Error?) -> Void) async throws {
         guard let window = try await Self.mirrorWindow() else { throw AirPlayCaptureError.notMirroring }
-        lock.withLock {
-            handler = onFrame
-            self.onStop = onStop
-            throttle = FrameThrottle(framesPerSecond: framesPerSecond)
-            busy = false
-        }
+        lock.withLock { self.onStop = onStop }
+        reader.start(onFrame: onFrame)
         let filter = SCContentFilter(desktopIndependentWindow: window)
         let configuration = SCStreamConfiguration()
         let scale = Double(filter.pointPixelScale)
@@ -71,10 +64,10 @@ nonisolated final class AirPlayCapture: NSObject, SCStreamOutput, SCStreamDelega
         configuration.height = Int(filter.contentRect.height * scale)
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
         // Smooth enough for the preview. Reading is throttled separately.
-        // Every frame the mirror draws, with the smallest queue ScreenCaptureKit allows, so the
-        // preview stays as close as possible to the sound AirPlay is already playing.
+        // Every frame the mirror draws, with a short queue, so the preview stays as close as
+        // possible to the sound AirPlay is already playing. Reading holds on to one or two frames.
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 60)
-        configuration.queueDepth = 3
+        configuration.queueDepth = 5
         configuration.showsCursor = false
         let stream = SCStream(filter: filter, configuration: configuration, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
@@ -83,8 +76,9 @@ nonisolated final class AirPlayCapture: NSObject, SCStreamOutput, SCStreamDelega
     }
 
     func stop() {
+        reader.stop()
+        reader.clear()
         let stream: SCStream? = lock.withLock {
-            handler = nil
             onStop = nil
             defer { self.stream = nil }
             return self.stream
@@ -94,29 +88,13 @@ nonisolated final class AirPlayCapture: NSObject, SCStreamOutput, SCStreamDelega
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard type == .screen, sampleBuffer.isValid, Self.isComplete(sampleBuffer),
+        guard type == .screen, reader.isReading, sampleBuffer.isValid, Self.isComplete(sampleBuffer),
               let pixelBuffer = sampleBuffer.imageBuffer else { return }
         PhoneScreenCapture.displayImmediately(sampleBuffer)
         let renderer = displayLayer.sampleBufferRenderer
         if renderer.status == .failed { renderer.flush() }
         if !FeedMirror.shared.enqueue(sampleBuffer) { renderer.enqueue(sampleBuffer) }
-
-        let handler: (@Sendable (CGImage) async -> Void)? = lock.withLock {
-            guard let handler, !busy, throttle.shouldAccept() else { return nil }
-            busy = true
-            return handler
-        }
-        guard let handler else { return }
-        var image: CGImage?
-        VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)
-        guard let image else {
-            lock.withLock { busy = false }
-            return
-        }
-        Task { [self] in
-            await handler(image)
-            lock.withLock { busy = false }
-        }
+        reader.offer(pixelBuffer)
     }
 
     func stream(_ stream: SCStream, didStopWithError error: any Error) {

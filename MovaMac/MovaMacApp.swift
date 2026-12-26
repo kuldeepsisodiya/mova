@@ -12,6 +12,7 @@ struct MovaMacApp: App {
                 .task {
                     FeedWindowController.shared.install(session: session)
                     FeedSelfTest.runIfRequested()
+                    if Benchmark.runIfRequested(session: session) { return }
                     await session.bootstrap()
                     LayoutSnapshot.writeIfRequested(session: session)
                 }
@@ -33,6 +34,13 @@ struct MovaMacApp: App {
                     .keyboardShortcut("1", modifiers: [.command, .option])
                 Toggle("Translate speech", isOn: $session.translatesSpeech)
                     .keyboardShortcut("2", modifiers: [.command, .option])
+                Button("Translate only one area…") { session.choosingArea = true }
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+                    .disabled(session.phase != .live || session.isFrozen)
+                Button("Translate the whole screen") { session.setArea(nil) }
+                    .disabled(session.area == nil)
+                Button("Add to glossary…") { session.addToGlossary(in: .main) }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
                 Button("Clear transcript") { session.clearHistory() }
                     .keyboardShortcut(.delete, modifiers: [.command, .shift])
                     .disabled(session.history.isEmpty)
@@ -94,21 +102,64 @@ struct Wordmark: View {
     }
 }
 
+/// A softly pulsing dot. Core Animation runs the pulse: as a SwiftUI animation it made SwiftUI lay
+/// the window out again on every display refresh, which was a third of all the CPU Mova used.
 struct LiveDot: View {
     var color: Color = .green
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
 
     var body: some View {
-        Circle()
-            .fill(color)
+        PulsingDot(color: NSColor(color), pulses: !reduceMotion)
             .frame(width: 8, height: 8)
-            .opacity(dim ? 0.35 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { dim = true }
-            }
             .accessibilityHidden(true)
+    }
+}
+
+private struct PulsingDot: NSViewRepresentable {
+    var color: NSColor
+    var pulses: Bool
+
+    func makeNSView(context: Context) -> DotView { DotView() }
+
+    func updateNSView(_ view: DotView, context: Context) {
+        view.layer?.backgroundColor = color.cgColor
+        view.pulses = pulses
+    }
+
+    final class DotView: NSView {
+        var pulses = false { didSet { if pulses != oldValue { updatePulse() } } }
+
+        init() {
+            super.init(frame: .zero)
+            wantsLayer = true
+        }
+
+        required init?(coder: NSCoder) { fatalError("Not used") }
+
+        override func layout() {
+            super.layout()
+            layer?.cornerRadius = bounds.height / 2
+        }
+
+        // Core Animation drops animations when a layer leaves its window.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            updatePulse()
+        }
+
+        private func updatePulse() {
+            layer?.removeAnimation(forKey: "pulse")
+            guard pulses, window != nil else { return }
+            let pulse = CABasicAnimation(keyPath: "opacity")
+            pulse.fromValue = 1
+            pulse.toValue = 0.35
+            pulse.duration = 1
+            pulse.autoreverses = true
+            pulse.repeatCount = .infinity
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            pulse.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 20, preferred: 15)
+            layer?.add(pulse, forKey: "pulse")
+        }
     }
 }
 

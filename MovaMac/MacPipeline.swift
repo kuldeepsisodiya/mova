@@ -26,7 +26,9 @@ nonisolated struct ReadBlock: Sendable {
 
 nonisolated struct ScreenRead: Sendable {
     var blocks: [ReadBlock]
-    var imageSize: CGSize
+    /// The picture that was read.
+    var image: CGImage
+    var imageSize: CGSize { CGSize(width: image.width, height: image.height) }
     var readTime: TimeInterval
 }
 
@@ -45,9 +47,16 @@ actor MacPipeline {
     static let changeThreshold = 0.6
     /// Read the screen again at least this often, in case a change fell under the threshold.
     static let rereadInterval: TimeInterval = 3
+    /// ...but only this often when the screen is plainly the same. Each of the 64×64 cells covers
+    /// about one character, so if none moved by `stillThreshold`, no text did either.
+    static let stillRereadInterval: TimeInterval = 20
+    static let stillThreshold = 2
 
     private let ocr = OCRService()
     private var tracker = ScreenChangeTracker()
+    /// Games and videos change every frame but rarely show new text: back off to one read every
+    /// 2 s while nothing new turns up, and slow down further when the Mac is hot or in Low Power Mode.
+    private var pacer = AdaptivePacer(framesPerSecond: 2, maxInterval: 2)
     private var lastFingerprint: [UInt8]?
     private var lastRead = Date.distantPast
     private var source: Locale.Language?
@@ -58,7 +67,7 @@ actor MacPipeline {
     func setHeld(_ held: Bool) {
         self.held = held
         // On resume, read the current screen at once instead of waiting for a change.
-        if !held { lastFingerprint = nil }
+        if !held { lastFingerprint = nil; pacer.reset() }
     }
 
     func configure(source: Locale.Language?, target: Locale.Language) {
@@ -66,28 +75,52 @@ actor MacPipeline {
         self.target = target
         tracker.reset()
         lastFingerprint = nil
+        pacer.reset()
+    }
+
+    private var areas = ReadAreas()
+
+    /// Read only this part of the screen, starting now.
+    func setAreas(_ areas: ReadAreas) {
+        self.areas = areas
+        reset()
     }
 
     func reset() {
         tracker.reset()
         lastFingerprint = nil
+        pacer.reset()
     }
 
     /// Returns nil when the frame didn't change enough to be worth reading again.
-    func read(_ image: CGImage) async -> ScreenRead? {
+    func read(_ frame: PhoneFrame) async -> ScreenRead? {
         guard !held else { return nil }
         let started = Date()
-        guard let fingerprint = Self.fingerprint(image) else { return nil }
-        let changed = lastFingerprint.map { FrameFingerprint.distance($0, fingerprint) >= Self.changeThreshold } ?? true
-        guard changed || started.timeIntervalSince(lastRead) >= Self.rereadInterval else { return nil }
+        // With an area chosen, changes anywhere else don't count and nothing else is read.
+        let area = areas[isLandscape: frame.isLandscape]
+        guard let fingerprint = frame.fingerprint(side: 64, area: area) else { return nil }
+        if let last = lastFingerprint, FrameFingerprint.distance(last, fingerprint) < Self.changeThreshold {
+            let still = zip(last, fingerprint).allSatisfy { abs(Int($0) - Int($1)) < Self.stillThreshold }
+            guard started.timeIntervalSince(lastRead) >= (still ? Self.stillRereadInterval : Self.rereadInterval) else { return nil }
+        }
+        let info = ProcessInfo.processInfo
+        guard pacer.shouldRun(now: started, thermal: info.thermalState, lowPower: info.isLowPowerModeEnabled),
+              let image = frame.image() else { return nil }
         lastFingerprint = fingerprint
         lastRead = started
-        let size = CGSize(width: image.width, height: image.height)
-        guard let lines = try? await ocr.recognize(image) else {
-            return ScreenRead(blocks: [], imageSize: size, readTime: Date().timeIntervalSince(started))
+        guard var lines = try? await ocr.recognize(area.flatMap { PhoneFrame.crop(image, to: $0) } ?? image) else {
+            return ScreenRead(blocks: [], image: image, readTime: Date().timeIntervalSince(started))
+        }
+        if let area { // back to positions on the whole screen
+            for index in lines.indices {
+                let box = lines[index].box
+                lines[index].box = TextBox(x: area.x + box.x * area.width, y: area.y + box.y * area.height,
+                                           width: box.width * area.width, height: box.height * area.height)
+            }
         }
         let blocks = Array(ParagraphGrouper.group(lines).prefix(Self.maxBlocks))
         let freshKeys = Set(tracker.newBlocks(blocks).map { ScreenChangeTracker.normalize($0.text) })
+        pacer.record(foundNewText: !freshKeys.isEmpty)
         // Short labels ("商店") are ambiguous on their own, so the screen's text as a whole
         // decides the language unless a block is clearly in another one.
         let screenLanguage = Self.detect(blocks.map(\.text).joined(separator: "\n"), minimumConfidence: 0.5)
@@ -105,7 +138,7 @@ actor MacPipeline {
             }
             return ReadBlock(key: key, text: block.text, box: block.box, source: from, isNew: freshKeys.contains(key))
         }
-        return ScreenRead(blocks: read, imageSize: size, readTime: Date().timeIntervalSince(started))
+        return ScreenRead(blocks: read, image: image, readTime: Date().timeIntervalSince(started))
     }
 
     /// Languages written in a non-Latin script. Text in them never consists of Latin letters only.
@@ -135,19 +168,6 @@ actor MacPipeline {
         return false
     }
 
-    static func fingerprint(_ image: CGImage, side: Int = 64) -> [UInt8]? {
-        var pixels = [UInt8](repeating: 0, count: side * side)
-        let made = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
-                                          bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(),
-                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
-            context.interpolationQuality = .medium
-            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
-            return true
-        }
-        return made ? pixels : nil
-    }
-
     static func detect(_ text: String, minimumConfidence: Double) -> Locale.Language? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
@@ -172,6 +192,8 @@ nonisolated struct TranslationJob: Sendable {
     var target: Locale.Language
     var isNew: Bool
     var area: Double
+    /// The session's `revision` when it was asked for; the answer is dropped if that has changed.
+    var revision: Int
 
     var pairKey: String { "\(source.maximalIdentifier)>\(target.maximalIdentifier)" }
     var cacheKey: String { "\(pairKey)|\(key)" }

@@ -33,7 +33,12 @@ actor MacTranslator {
         if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
     }
 
-    func translate(_ text: String, from source: Locale.Language, to target: Locale.Language) async throws -> String {
+    func translate(_ original: String, from source: Locale.Language, to target: Locale.Language) async throws -> String {
+        let text: String
+        switch Glossary.shared.apply(to: original, target: target) {
+        case .done(let translation): return translation
+        case .translate(let prepared): text = prepared
+        }
         let pairKey = "\(source.maximalIdentifier)>\(target.maximalIdentifier)"
         let cacheKey = "\(pairKey)|\(text)"
         if let hit = cache.value(for: cacheKey) { return hit }

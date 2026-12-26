@@ -18,3 +18,7 @@ xcuserdata/
 build/
 Vendor/UxPlayLib/build/
 *.dmg
+
+# Docs (keep only README.md in git)
+*.md
+!README.md

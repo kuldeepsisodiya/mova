@@ -7,11 +7,18 @@ import ScreenCaptureKit
 /// with none of Mova's controls.
 ///
 /// It exists for as long as Mova runs, so it is always in OBS's window list and the OBS source
-/// keeps the same window across sessions. Normally it sits just outside every display: macOS
-/// still counts it as on screen and keeps drawing it, so ScreenCaptureKit (and so OBS) gets
-/// every frame, but it never covers anything on your desktop. Hiding it with `orderOut` or
-/// minimizing it would stop the capture, so neither is used. "Show Mova Feed" only moves the
-/// same window onto the screen, and closing it moves it back out.
+/// keeps the same window across sessions.
+///
+/// It always sits just outside every display: macOS still counts it as on screen and keeps drawing
+/// it, so ScreenCaptureKit (and so OBS) gets every frame, but it never covers anything on your
+/// desktop. Hiding it with `orderOut` or minimizing it would stop the capture, so neither is used.
+///
+/// Combined (the default): it mirrors the preview in the main window, at the same size. It isn't
+/// placed over or behind the preview: a second window trails the one being dragged, which shakes
+/// the picture, and ScreenCaptureKit captures an attached window together with Mova's controls.
+///
+/// Separate: it's a fixed iPhone size. "Show Mova Feed" moves the same window onto the screen,
+/// and closing it moves it back out.
 ///
 /// The picture is the same decoded frame the main window shows, sent to a second display layer:
 /// nothing is decoded or converted twice.
@@ -23,6 +30,9 @@ final class FeedWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private weak var session: MacSession?
     private(set) var isShown = false
+    /// The preview in the main window, for its size in the combined mode.
+    weak var anchor: NSView?
+    private var isCombined: Bool { session?.feedCombined ?? false }
     /// The iPhone picture in pixels, as it last arrived.
     private var pixelSize = CGSize(width: 1179, height: 2556)
     private var activity: NSObjectProtocol?
@@ -45,8 +55,33 @@ final class FeedWindowController: NSObject, NSWindowDelegate {
             Task { @MainActor in self?.pictureChanged(size) }
         }
         placeOffScreen()
-        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(screensChanged),
+                           name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        modeChanged()
+    }
+
+    // MARK: Combined with the main window
+
+    /// The setting was switched, or Mova just opened.
+    func modeChanged() {
+        if isCombined, isShown { hide() }
+        if isCombined { refresh() } else { placeOffScreen() }
+    }
+
+    /// Gives the feed the preview's size. While the main window is minimized or closed it keeps
+    /// the size it had, so nothing changes in OBS.
+    func refresh() {
+        guard isCombined, !isShown, let window, let anchor, let main = anchor.window, main.isVisible, !main.isMiniaturized,
+              anchor.bounds.width > 1, anchor.bounds.height > 1, window.frame.size != anchor.bounds.size else { return }
+        window.resizeIncrements = NSSize(width: 1, height: 1) // follow the preview, not a fixed shape
+        window.setFrame(CGRect(origin: parkingSpot, size: anchor.bounds.size), display: true)
+    }
+
+    /// Just past the right edge of the rightmost display, so nothing of it is visible.
+    private var parkingSpot: CGPoint {
+        let screens = NSScreen.screens.map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        return screens.isNull ? CGPoint(x: 10_000, y: 0) : CGPoint(x: screens.maxX + 400, y: screens.minY)
     }
 
     /// While Mova is translating, keep macOS from slowing it down (App Nap) when its own
@@ -108,10 +143,7 @@ final class FeedWindowController: NSObject, NSWindowDelegate {
         window.hasShadow = false
         let content = pointSize(for: pixelSize, fitting: nil)
         window.contentAspectRatio = content
-        // Just past the right edge of the rightmost display, so nothing of it is visible.
-        let screens = NSScreen.screens.map(\.frame).reduce(CGRect.null) { $0.union($1) }
-        let edge = screens.isNull ? CGPoint(x: 10_000, y: 0) : CGPoint(x: screens.maxX + 400, y: screens.minY)
-        window.setFrame(CGRect(origin: edge, size: content), display: true)
+        window.setFrame(CGRect(origin: parkingSpot, size: content), display: true)
         window.orderFront(nil)
         if let main = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.canBecomeMain }) {
             main.makeKeyAndOrderFront(nil)
@@ -119,13 +151,19 @@ final class FeedWindowController: NSObject, NSWindowDelegate {
     }
 
     @objc private func screensChanged() {
-        if !isShown { placeOffScreen() }
+        if isShown { return }
+        guard isCombined else { return placeOffScreen() }
+        // Also sent when the Dock changes, as it does when Mova is minimized: keep the size.
+        window?.setFrameOrigin(parkingSpot)
     }
 
     /// The iPhone turned, or a different iPhone connected: keep the window at its new shape.
     private func pictureChanged(_ size: CGSize) {
+        session?.pictureSizeChanged(size)
         guard size.width > 0, size.height > 0, size != pixelSize else { return }
         pixelSize = size
+        // The preview changes shape, and the feed with it.
+        if isCombined, let main = anchor?.window, main.isVisible, !main.isMiniaturized { return }
         if isShown {
             guard let window else { return }
             let content = pointSize(for: size, fitting: window.screen?.visibleFrame.size)
@@ -183,7 +221,28 @@ enum FeedSelfTest {
         }
     }
 
-    private static func check() async -> [String: Any] {
+    /// Saves what these windows of Mova look like together on screen. Nothing else is in the picture.
+    static func picture(of windows: [NSWindow], to url: URL) async {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+            let chosen = content.windows.filter { found in windows.contains { $0.windowNumber == Int(found.windowID) } }
+            guard let display = content.displays.first, let first = chosen.first else { return }
+            let area = chosen.dropFirst().reduce(first.frame) { $0.union($1.frame) }
+            let config = SCStreamConfiguration()
+            config.sourceRect = area.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+            config.width = Int(area.width)
+            config.height = Int(area.height)
+            config.showsCursor = false
+            // One window is captured the way OBS does it: that window, wherever it is.
+            let filter = chosen.count == 1 ? SCContentFilter(desktopIndependentWindow: first) : SCContentFilter(display: display, including: chosen)
+            if chosen.count == 1 { config.sourceRect = .zero }
+            let image = try await SCScreenshotManager.captureImage(contentFilter: filter,
+                                                                   configuration: config)
+            try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: url)
+        } catch { print("picture failed:", error.localizedDescription) }
+    }
+
+    static func check() async -> [String: Any] {
         var result: [String: Any] = [:]
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)

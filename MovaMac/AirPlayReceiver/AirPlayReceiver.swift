@@ -1,6 +1,7 @@
 import AVFoundation
 import AudioToolbox
 import CoreMedia
+import os
 import VideoToolbox
 
 /// Mova's own AirPlay receiver, built on UxPlay's receiver library (Vendor/UxPlay, GPL-3.0).
@@ -28,10 +29,7 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
         }
     }
 
-    static let defaultName: String = {
-        let host = Host.current().localizedName ?? "Mac"
-        return "Mova (\(host))"
-    }()
+    static let defaultName = "Mova"
 
     /// The name the iPhone shows under Screen Mirroring.
     static var storedName: String {
@@ -70,9 +68,9 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
     private var onEvent: (@Sendable (Event) -> Void)?
 
     // Reading
-    private var throttle = FrameThrottle(framesPerSecond: 4)
-    private var busy = false
-    private var handler: (@Sendable (CGImage) async -> Void)?
+    private let reader = FrameReader()
+    /// The newest picture, to show it in the feed when translating starts on a still screen (videoQueue only).
+    private var lastPicture: CVImageBuffer?
 
     // Video decoding (videoQueue only)
     private var sps: Data?
@@ -168,22 +166,26 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
         displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
 
-    /// Frames go to `onFrame`, at most `framesPerSecond` and one at a time, until `stopReading()`.
-    func startReading(framesPerSecond: Double, onFrame: @escaping @Sendable (CGImage) async -> Void) {
-        lock.withLock {
-            handler = onFrame
-            throttle = FrameThrottle(framesPerSecond: framesPerSecond)
-            busy = false
+    /// Frames go to `onFrame`, a few a second and one at a time, until `stopReading()`.
+    func startReading(onFrame: @escaping @Sendable (PhoneFrame) async -> Void) {
+        reader.start(onFrame: onFrame)
+        videoQueue.async {
+            if let picture = self.lastPicture, let sample = PictureFrames.sampleBuffer(from: picture) { FeedMirror.shared.enqueue(sample) }
         }
     }
 
     func stopReading() {
-        lock.withLock { handler = nil }
+        reader.stop()
     }
 
     /// The iPhone stopped mirroring: forget its stream so the next one starts clean.
     private func sessionEnded() {
-        videoQueue.async { self.resetVideo() }
+        videoQueue.async {
+            self.resetVideo()
+            // Not the last picture of an iPhone that's gone, here or in OBS.
+            self.displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+            if self.reader.isReading { FeedMirror.shared.clear() }
+        }
         audio.reset()
         emit(.disconnected)
     }
@@ -202,19 +204,23 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
         sps = nil
         pps = nil
         announced = false
+        lastPicture = nil
+        reader.clear()
     }
 
     /// One access unit in Annex-B form: NAL units separated by 00 00 00 01 start codes.
     private func decode(annexB data: Data) {
-        var slices: [Data] = []
+        var slices: [Range<Int>] = []
         var newSPS: Data?
         var newPPS: Data?
-        for nal in Self.nalUnits(in: data) where !nal.isEmpty {
-            switch nal[nal.startIndex] & 0x1F {
-            case 7: newSPS = nal
-            case 8: newPPS = nal
-            case 9: break // access unit delimiter
-            default: slices.append(nal)
+        data.withUnsafeBytes { bytes in
+            for unit in AnnexB.units(in: bytes) where !unit.isEmpty {
+                switch bytes[unit.lowerBound] & 0x1F {
+                case 7: newSPS = Data(bytes[unit])
+                case 8: newPPS = Data(bytes[unit])
+                case 9: break // access unit delimiter
+                default: slices.append(unit)
+                }
             }
         }
         if let newSPS, let newPPS, newSPS != sps || newPPS != pps {
@@ -224,21 +230,9 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
         }
         guard !slices.isEmpty, let format, let decoder else { return }
 
-        // AVCC: each NAL unit prefixed with its 4-byte big-endian length.
-        var avcc = Data(capacity: slices.reduce(0) { $0 + $1.count + 4 })
-        for slice in slices {
-            var length = UInt32(slice.count).bigEndian
-            withUnsafeBytes(of: &length) { avcc.append(contentsOf: $0) }
-            avcc.append(slice)
-        }
-        var block: CMBlockBuffer?
-        guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: avcc.count,
-                                                 blockAllocator: kCFAllocatorDefault, customBlockSource: nil, offsetToData: 0,
-                                                 dataLength: avcc.count, flags: kCMBlockBufferAssureMemoryNowFlag,
-                                                 blockBufferOut: &block) == noErr, let block else { return }
-        _ = avcc.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: avcc.count) }
+        guard let block = AnnexB.lengthPrefixed(slices, of: data) else { return }
+        var size = CMBlockBufferGetDataLength(block)
         var sample: CMSampleBuffer?
-        var size = avcc.count
         guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: block, formatDescription: format,
                                         sampleCount: 1, sampleTimingEntryCount: 0, sampleTimingArray: nil,
                                         sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample) == noErr,
@@ -288,56 +282,32 @@ nonisolated final class AirPlayReceiver: @unchecked Sendable {
         if let sample = PictureFrames.sampleBuffer(from: image) {
             let renderer = displayLayer.sampleBufferRenderer
             if renderer.status == .failed { renderer.flush() }
-            if !FeedMirror.shared.enqueue(sample) { renderer.enqueue(sample) }
+            renderer.enqueue(sample)
+            // The iPhone keeps mirroring after Stop, but OBS must not keep showing it.
+            if reader.isReading { FeedMirror.shared.enqueue(sample) }
         }
-        let handler: (@Sendable (CGImage) async -> Void)? = lock.withLock {
-            guard let handler, !busy, throttle.shouldAccept() else { return nil }
-            busy = true
-            return handler
-        }
-        guard let handler else { return }
-        var cgImage: CGImage?
-        VTCreateCGImageFromCVPixelBuffer(image, options: nil, imageOut: &cgImage)
-        guard let cgImage else {
-            lock.withLock { busy = false }
-            return
-        }
-        Task { [self] in
-            await handler(cgImage)
-            lock.withLock { busy = false }
-        }
-    }
-
-    /// Splits Annex-B data on 3- and 4-byte start codes.
-    static func nalUnits(in data: Data) -> [Data] {
-        var units: [Data] = []
-        let bytes = [UInt8](data)
-        var i = 0
-        var start: Int?
-        while i + 2 < bytes.count {
-            if bytes[i] == 0, bytes[i + 1] == 0, bytes[i + 2] == 1 {
-                if let start {
-                    var end = i
-                    if end > start, bytes[end - 1] == 0 { end -= 1 }
-                    units.append(Data(bytes[start..<end]))
-                }
-                i += 3
-                start = i
-            } else {
-                i += 1
-            }
-        }
-        if let start, start < bytes.count { units.append(Data(bytes[start...])) }
-        return units
+        lastPicture = image
+        reader.offer(image)
     }
 }
 
 /// Wraps a decoded picture so a display layer shows it the moment it's enqueued.
 nonisolated enum PictureFrames {
+    /// The last picture's description: it only changes when the iPhone turns.
+    private static let lastFormat = OSAllocatedUnfairLock<CMVideoFormatDescription?>(uncheckedState: nil)
+
+    private static func format(for image: CVImageBuffer) -> CMVideoFormatDescription? {
+        lastFormat.withLockUnchecked { last in
+            if let last, CMVideoFormatDescriptionMatchesImageBuffer(last, imageBuffer: image) { return last }
+            var format: CMVideoFormatDescription?
+            CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: image, formatDescriptionOut: &format)
+            last = format
+            return format
+        }
+    }
+
     static func sampleBuffer(from image: CVImageBuffer) -> CMSampleBuffer? {
-        var format: CMVideoFormatDescription?
-        CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: image, formatDescriptionOut: &format)
-        guard let format else { return nil }
+        guard let format = format(for: image) else { return nil }
         var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()),
                                         decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
@@ -376,6 +346,18 @@ nonisolated final class AirPlayAudioPlayer: @unchecked Sendable {
     init() {
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: output)
+        // Plugging in headphones, or choosing other speakers, stops the engine with sound still
+        // queued. Left alone, that sound counts as waiting forever and everything after is dropped.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            self.queue.async {
+                guard self.converter != nil else { return }
+                self.player.stop()
+                self.queued = 0
+                try? self.engine.start()
+                if self.engine.isRunning { self.player.play() }
+            }
+        }
     }
 
     var volume: Float {
@@ -443,7 +425,7 @@ nonisolated final class AirPlayAudioPlayer: @unchecked Sendable {
         self.type = type
         self.samplesPerFrame = samplesPerFrame
         if !engine.isRunning { try? engine.start() }
-        if !player.isPlaying { player.play() }
+        if engine.isRunning, !player.isPlaying { player.play() }
         applyVolume()
     }
 
@@ -470,7 +452,7 @@ nonisolated final class AirPlayAudioPlayer: @unchecked Sendable {
         }
         guard status != .error, pcm.frameLength > 0 else { return }
         if !engine.isRunning { try? engine.start() }
-        if !player.isPlaying { player.play() }
+        if engine.isRunning, !player.isPlaying { player.play() }
         tap?(pcm)
         let frames = Int(pcm.frameLength)
         queued += frames

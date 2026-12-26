@@ -44,6 +44,7 @@ struct MainView: View {
         HStack(spacing: 0) {
             ZStack {
                 StageBackdrop(glow: session.phase == .live && !session.isHeld)
+                    .ignoresSafeArea()
                 PhoneStage()
                     .padding(.top, 44)
                     .padding(.bottom, 104)
@@ -68,6 +69,7 @@ struct MainView: View {
         .sheet(isPresented: Binding(get: { session.renamingReceiver }, set: { session.renamingReceiver = $0 })) {
             AirPlayNameSheet().environment(session)
         }
+        .glossarySheet(session, in: .main)
         .translationTask(session.downloadRequest) { translationSession in
             nonisolated(unsafe) let translationSession = translationSession
             do {
@@ -101,9 +103,16 @@ struct StatusStrip: View {
                               help: session.showsOverlay ? "Hide translations on the iPhone (⇧⌘O)" : "Show translations on the iPhone (⇧⌘O)") {
                         session.showsOverlay.toggle()
                     }
+                    HUDButton(systemImage: session.area == nil ? "viewfinder" : "viewfinder.circle.fill",
+                              help: session.area == nil ? "Translate only one area (⇧⌘A)" : "Change the translated area (⇧⌘A)") {
+                        session.choosingArea.toggle()
+                    }
+                    .disabled(session.isFrozen)
                     HUDButton(systemImage: "camera", help: "Save a translated screenshot (⇧⌘S)") { session.saveScreenshot() }
                         .disabled(!session.canSaveScreenshot)
-                    HUDButton(systemImage: "rectangle.on.rectangle", help: session.feedOpen ? "Hide the Mova Feed window (OBS keeps capturing it)" : "Show the Mova Feed window that OBS captures") { FeedWindowController.shared.toggle() }
+                    if !session.feedCombined {
+                        HUDButton(systemImage: "rectangle.on.rectangle", help: session.feedOpen ? "Hide the Mova Feed window (OBS keeps capturing it)" : "Show the Mova Feed window that OBS captures") { FeedWindowController.shared.toggle() }
+                    }
                 }
                 .padding(.horizontal, 4)
                 .frame(height: 30)
@@ -196,6 +205,13 @@ struct ControlBar: View {
                             session.setHeld(!session.isHeld)
                         }
                         .keyboardShortcut("t", modifiers: [.command, .shift])
+                        BarIcon(systemImage: "snowflake",
+                                help: session.isFrozen ? "Unfreeze: back to the live iPhone (⇧⌘F)" : "Freeze this frame to read and zoom its translations (⇧⌘F)",
+                                tint: session.isFrozen ? MovaColor.hold : nil) {
+                            session.setFrozen(!session.isFrozen)
+                        }
+                        .keyboardShortcut("f", modifiers: [.command, .shift])
+                        .disabled(!session.isFrozen && !session.canFreeze)
                     }
                     BarIcon(systemImage: "captions.bubble", help: showsTranscript ? "Hide transcript" : "Show transcript",
                             tint: showsTranscript ? .white : nil) {
@@ -275,6 +291,18 @@ struct SourceMenu: View {
                     }
                 }
             }
+            // A plugged-in iPhone is listed by name above; without one the cable can still be chosen.
+            if !session.devices.contains(where: { !$0.isAirPlay }) {
+                Button {
+                    session.chooseCable()
+                } label: {
+                    if session.selectedDeviceID == nil {
+                        Label("USB cable", systemImage: "checkmark")
+                    } else {
+                        Text("USB cable")
+                    }
+                }
+            }
             Divider()
             Button("Rename AirPlay receiver…", systemImage: "pencil") { session.renamingReceiver = true }
             Button("Look for the iPhone again") { session.refreshDevices() }
@@ -301,7 +329,7 @@ struct SourceMenu: View {
         switch session.selectedDeviceID {
         case CaptureDeviceOption.movaAirPlay.id: "AirPlay"
         case CaptureDeviceOption.airPlay.id: "Mac AirPlay"
-        case nil: "No iPhone"
+        case nil: "USB"
         default: "USB"
         }
     }
@@ -376,11 +404,15 @@ struct LanguageButton<Items: View>: View {
 struct PhoneStage: View {
     @Environment(MacSession.self) private var session
 
+    static func corner(_ screen: CGSize) -> CGFloat { min(screen.width, screen.height) * 0.11 }
+
     var body: some View {
         GeometryReader { proxy in
-            let aspect = session.frameSize ?? CGSize(width: 1179, height: 2556)
+            // A frozen picture keeps its own shape, even if the iPhone is turned meanwhile.
+            let aspect = session.frozenImage.map { CGSize(width: $0.width, height: $0.height) }
+                ?? session.frameSize ?? CGSize(width: 1179, height: 2556)
             let screen = AVMakeRect(aspectRatio: aspect, insideRect: CGRect(origin: .zero, size: proxy.size))
-            let corner = min(screen.width, screen.height) * 0.11
+            let corner = Self.corner(screen.size)
             let live = session.phase == .live || session.phase == .starting
 
             ZStack(alignment: .topLeading) {
@@ -395,7 +427,18 @@ struct PhoneStage: View {
                             } else {
                                 LayerPreview(layer: session.capture.displayLayer)
                             }
-                            if session.showsOverlay {
+                            if session.phase == .live && !session.isFrozen {
+                                if session.choosingArea {
+                                    AreaPicker(size: screen.size)
+                                } else if let area = session.area {
+                                    AreaOutline(area: area, size: screen.size)
+                                }
+                            }
+                            // On top of the live picture, which stays in place for unfreezing.
+                            if let frozen = session.frozenImage {
+                                FrozenFrame(image: frozen, size: screen.size)
+                            }
+                            if session.showsOverlay && !session.isFrozen {
                                 let local = CGRect(origin: .zero, size: screen.size)
                                 ForEach(session.overlays) { overlay in
                                     if let text = overlay.translated {
@@ -403,7 +446,7 @@ struct PhoneStage: View {
                                     }
                                 }
                             }
-                            if session.usingReceiver && !session.receiverMirroring {
+                            if session.usingReceiver && !session.receiverMirroring && !session.isFrozen {
                                 PhonePrompt(systemImage: "airplayvideo",
                                             title: "Mirror to \u{201C}\(session.receiverName)\u{201D}",
                                             detail: "On the iPhone: Control Center › Screen Mirroring › \(session.receiverName).")
@@ -428,6 +471,9 @@ struct PhoneStage: View {
                         .padding(-7)
                         .shadow(color: .black.opacity(0.6), radius: 30, y: 18)
                 )
+                .background {
+                    if session.feedCombined { FeedAnchor() }
+                }
                 .offset(x: screen.minX, y: screen.minY)
             }
         }
@@ -440,20 +486,20 @@ struct ConnectGuide: View {
 
     var body: some View {
         let cable = session.devices.first { !$0.isAirPlay }
-        let airPlay = session.selectedDeviceID != cable?.id
+        let airPlay = session.selectedDevice?.isAirPlay == true
         VStack(spacing: 18) {
             Spacer()
             Image(systemName: airPlay ? "airplayvideo" : "cable.connector")
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(.white.opacity(0.85))
                 .contentTransition(.symbolEffect(.replace))
-            Text("Show your iPhone")
+            Text(airPlay ? "Mirror your iPhone" : (cable == nil ? "Plug in your iPhone" : "iPhone connected"))
                 .font(.system(size: 22, weight: .bold))
             Picker("Connection", selection: Binding(
                 get: { airPlay ? "air" : "usb" },
                 set: { choice in
                     if choice == "air" { session.selectedDeviceID = CaptureDeviceOption.movaAirPlay.id }
-                    else if let cable { session.selectedDeviceID = cable.id } else { session.refreshDevices() }
+                    else { session.chooseCable() }
                 })) {
                 Text("AirPlay").tag("air")
                 Text("USB cable").tag("usb")
@@ -463,8 +509,8 @@ struct ConnectGuide: View {
             .frame(width: 200)
 
             Text(airPlay
-                 ? "On the iPhone, open Control Center, tap Screen Mirroring and choose \u{201C}\(session.receiverName)\u{201D}. Mova starts by itself."
-                 : (cable == nil ? "Plug the iPhone into this Mac, unlock it and tap Trust." : "\(cable!.name) is connected. Choose Start."))
+                 ? "On the iPhone, open Control Center, tap Screen Mirroring and choose this name. Mova starts by itself."
+                 : (cable == nil ? "Connect it to this Mac with a cable, unlock it and tap Trust." : "\(cable!.name) is connected. Choose Start."))
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.65))
                 .multilineTextAlignment(.center)
@@ -483,7 +529,7 @@ struct ConnectGuide: View {
                     .padding(.horizontal, 22)
             }
             Spacer()
-            Text(airPlay ? (session.receiverProblem == nil ? "Ready on your Wi-Fi" : "AirPlay isn't available") : (cable == nil ? "No iPhone plugged in" : "iPhone found"))
+            Text(airPlay ? (session.receiverProblem == nil ? "Ready on your Wi-Fi" : "AirPlay isn't available") : (cable == nil ? "Waiting for the cable" : "Ready"))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.white.opacity(0.45))
                 .padding(.bottom, 24)
@@ -790,8 +836,7 @@ struct LiveSpeechCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Image(systemName: "waveform")
-                    .symbolEffect(.variableColor.iterative, options: .repeating)
+                LiveDot(color: MovaColor.signal)
                 Text("Speaking")
             }
             .font(.caption.weight(.semibold))
@@ -813,6 +858,7 @@ struct LiveSpeechCard: View {
 }
 
 struct TranscriptRow: View {
+    @Environment(MacSession.self) private var session
     var entry: HistoryEntry
     var isNewest: Bool
 
@@ -845,6 +891,8 @@ struct TranscriptRow: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(entry.original, forType: .string)
             }
+            Divider()
+            Button("Add to glossary…") { session.addToGlossary(original: entry.original, in: .main) }
         }
     }
 }
@@ -857,6 +905,8 @@ struct SettingsView: View {
         TabView {
             GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
+            GlossarySettings()
+                .tabItem { Label("Glossary", systemImage: "character.book.closed") }
             Form { OBSSettings() }
                 .formStyle(.grouped)
                 .tabItem { Label("Streaming", systemImage: "dot.radiowaves.left.and.right") }
@@ -897,6 +947,10 @@ struct GeneralSettings: View {
                     Text(session.speechProblem ?? "Uses the iPhone's language, or the one Mova finds on screen when that's Detect")
                 }
                 Toggle("Read new translations aloud", isOn: $session.readsAloud)
+                Toggle(isOn: $session.startsWithCable) {
+                    Text("Start when an iPhone is plugged in")
+                    Text("Also when Mova opens with one connected")
+                }
                 Toggle(isOn: $session.keepsOnTop) {
                     Text("Keep Mova in front")
                     Text("Stays above a game in another window")
@@ -905,7 +959,15 @@ struct GeneralSettings: View {
             }
             Section("Windows") {
                 Button("Open subtitle window") { openWindow(id: "subtitles") }
-                Button(session.feedOpen ? "Hide Mova Feed window" : "Show Mova Feed window") { FeedWindowController.shared.toggle() }
+                Toggle(isOn: $session.feedCombined) {
+                    Text("Mova Feed matches the preview")
+                    Text(session.feedCombined
+                         ? "OBS gets the same picture as the preview, without Mova's controls. Resizing Mova resizes it in OBS."
+                         : "The feed is a separate hidden window that always stays iPhone size in OBS.")
+                }
+                if !session.feedCombined {
+                    Button(session.feedOpen ? "Hide Mova Feed window" : "Show Mova Feed window") { FeedWindowController.shared.toggle() }
+                }
             }
         }
         .formStyle(.grouped)
@@ -917,10 +979,12 @@ struct TranslatedChip: View {
     var text: String
     var box: TextBox
     var rect: CGRect
+    var fontSize: CGFloat = 15
 
-    init(text: String, box: TextBox, in video: CGRect) {
+    init(text: String, box: TextBox, in video: CGRect, fontSize: CGFloat = 15) {
         self.text = text
         self.box = box
+        self.fontSize = fontSize
         rect = CGRect(x: video.minX + box.x * video.width,
                       y: video.minY + box.y * video.height,
                       width: max(box.width * video.width, 24),
@@ -929,7 +993,7 @@ struct TranslatedChip: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 15, weight: .medium))
+            .font(.system(size: fontSize, weight: .medium))
             .minimumScaleFactor(0.35)
             .foregroundStyle(.black)
             .padding(.horizontal, 4)
@@ -972,6 +1036,124 @@ struct Stat: View {
                 .foregroundStyle(.white.opacity(0.6))
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A frozen frame with its translations. Pinch or use the buttons to zoom (up to 6×), drag to
+/// move around, double-click to zoom in on a spot or back out. The picture and the text are laid
+/// out at the zoomed size, so both stay sharp.
+struct FrozenFrame: View {
+    @Environment(MacSession.self) private var session
+    let image: CGImage
+    let size: CGSize
+
+    @State private var zoom: CGFloat = 1
+    @State private var startZoom: CGFloat = 1
+    @State private var pan: CGSize = .zero
+    @State private var startPan: CGSize = .zero
+    static let maxZoom: CGFloat = 6
+
+    var body: some View {
+        let scaled = CGSize(width: size.width * zoom, height: size.height * zoom)
+        ZStack(alignment: .topLeading) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: scaled.width, height: scaled.height)
+            if session.showsOverlay {
+                let local = CGRect(origin: .zero, size: scaled)
+                ForEach(session.overlays) { overlay in
+                    if let text = overlay.translated {
+                        TranslatedChip(text: text, box: overlay.box, in: local, fontSize: min(15 * zoom, 44))
+                    }
+                }
+            }
+        }
+        .frame(width: scaled.width, height: scaled.height, alignment: .topLeading)
+        .offset(x: (size.width - scaled.width) / 2 + pan.width, y: (size.height - scaled.height) / 2 + pan.height)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .clipped()
+        .contentShape(.rect)
+        .gesture(
+            MagnifyGesture()
+                .onChanged { value in
+                    let next = clampZoom(startZoom * value.magnification)
+                    pan = clampPan(CGSize(width: startPan.width * next / startZoom, height: startPan.height * next / startZoom), zoom: next)
+                    zoom = next
+                }
+                .onEnded { _ in startZoom = zoom; startPan = pan }
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 3)
+                .onChanged { value in
+                    pan = clampPan(CGSize(width: startPan.width + value.translation.width,
+                                          height: startPan.height + value.translation.height), zoom: zoom)
+                }
+                .onEnded { _ in startPan = pan }
+        )
+        .onTapGesture(count: 2, coordinateSpace: .local) { point in
+            withAnimation(.snappy(duration: 0.25)) {
+                if zoom > 1.05 { set(zoom: 1, pan: .zero) } else { zoomIn(on: point, to: 2.5) }
+            }
+        }
+        .overlay(alignment: .top) {
+            Label("Frozen", systemImage: "snowflake")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .glassEffect(.regular, in: .capsule)
+                .padding(.top, 14)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 0) {
+                HUDButton(systemImage: "minus.magnifyingglass", help: "Zoom out (⌘-)") { step(1 / 1.5) }
+                    .keyboardShortcut("-", modifiers: .command)
+                Text("\(Int((zoom * 100).rounded()))%")
+                    .font(.caption.monospacedDigit())
+                    .frame(width: 44)
+                HUDButton(systemImage: "plus.magnifyingglass", help: "Zoom in (⌘+)") { step(1.5) }
+                    .keyboardShortcut("=", modifiers: .command)
+                HUDButton(systemImage: "arrow.down.right.and.arrow.up.left", help: "Fit (⌘0)") {
+                    withAnimation(.snappy(duration: 0.25)) { set(zoom: 1, pan: .zero) }
+                }
+                .keyboardShortcut("0", modifiers: .command)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .glassEffect(.regular, in: .capsule)
+            .padding(.bottom, 16)
+        }
+        .onChange(of: image) { set(zoom: 1, pan: .zero) }
+    }
+
+    private func clampZoom(_ value: CGFloat) -> CGFloat { min(max(value, 1), Self.maxZoom) }
+
+    /// Keeps the picture covering the frame: no empty space past its edges.
+    private func clampPan(_ value: CGSize, zoom: CGFloat) -> CGSize {
+        let limitX = size.width * (zoom - 1) / 2, limitY = size.height * (zoom - 1) / 2
+        return CGSize(width: min(max(value.width, -limitX), limitX), height: min(max(value.height, -limitY), limitY))
+    }
+
+    private func set(zoom next: CGFloat, pan nextPan: CGSize) {
+        zoom = clampZoom(next)
+        pan = clampPan(nextPan, zoom: zoom)
+        startZoom = zoom
+        startPan = pan
+    }
+
+    /// Zooms around the middle of what's showing.
+    private func step(_ factor: CGFloat) {
+        let next = clampZoom(zoom * factor)
+        withAnimation(.snappy(duration: 0.2)) {
+            set(zoom: next, pan: CGSize(width: pan.width * next / zoom, height: pan.height * next / zoom))
+        }
+    }
+
+    /// Brings the clicked point to the middle at the new zoom.
+    private func zoomIn(on point: CGPoint, to next: CGFloat) {
+        // The point in the unzoomed picture, measured from its centre.
+        let x = (point.x - size.width / 2 - pan.width) / zoom
+        let y = (point.y - size.height / 2 - pan.height) / zoom
+        set(zoom: next, pan: CGSize(width: -x * next, height: -y * next))
     }
 }
 
@@ -1064,6 +1246,9 @@ struct OBSSettings: View {
                 Text("Subtitles for OBS")
                 Text("A Browser Source with a clear background")
             }
+            if session.obsEnabled, let problem = session.obsProblem {
+                Text(problem).font(.caption).foregroundStyle(.orange)
+            }
             if session.obsEnabled {
                 Picker("Style", selection: $session.obsStyle) {
                     Text("Bar").tag("bar")
@@ -1117,7 +1302,9 @@ struct OBSSettings: View {
                     if let url = URL(string: session.obsURL + "&demo=1") { NSWorkspace.shared.open(url) }
                 }
             }
-            Button(session.feedOpen ? "Hide Mova Feed window" : "Show Mova Feed window", systemImage: "rectangle.on.rectangle") { FeedWindowController.shared.toggle() }
+            if !session.feedCombined {
+                Button(session.feedOpen ? "Hide Mova Feed window" : "Show Mova Feed window", systemImage: "rectangle.on.rectangle") { FeedWindowController.shared.toggle() }
+            }
         } header: {
             Text("Streaming with OBS")
         } footer: {

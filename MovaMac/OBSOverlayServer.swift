@@ -25,7 +25,9 @@ nonisolated final class OBSOverlayServer: @unchecked Sendable {
     private var streams: [ObjectIdentifier: NWConnection] = [:]
     private var latest: (id: Int, translated: String, original: String)?
     private var counter = 0
-    private(set) var problem: String?
+    private var wantsToListen = false
+    /// Called with a message when the page can't be served, and nil once it is.
+    nonisolated(unsafe) var onProblem: (@Sendable (String?) -> Void)?
     private var viewers: [ObjectIdentifier: (connection: NWConnection, busy: Bool)] = [:]
     private var overlaysJSON = Data("{\"items\":[]}".utf8)
     private let viewerLock = NSLock()
@@ -64,6 +66,14 @@ nonisolated final class OBSOverlayServer: @unchecked Sendable {
         }
     }
 
+    /// For `Benchmark`: how many translations an OBS feed page shows now.
+    var shownOverlays: Int {
+        queue.sync {
+            let object = try? JSONSerialization.jsonObject(with: overlaysJSON) as? [String: Any]
+            return (object?["items"] as? [Any])?.count ?? 0
+        }
+    }
+
     private func overlayEvent() -> Data {
         var data = Data("event: overlays\ndata: ".utf8)
         data.append(overlaysJSON)
@@ -77,11 +87,16 @@ nonisolated final class OBSOverlayServer: @unchecked Sendable {
     }
 
     func start() {
-        queue.async { self.listen() }
+        queue.async {
+            self.wantsToListen = true
+            self.listen()
+        }
     }
 
     func stop() {
         queue.async {
+            self.wantsToListen = false
+            self.onProblem?(nil)
             self.listener?.cancel()
             self.listener = nil
             self.streams.values.forEach { $0.cancel() }
@@ -116,7 +131,7 @@ nonisolated final class OBSOverlayServer: @unchecked Sendable {
     // MARK: Listening
 
     private func listen() {
-        guard listener == nil else { return }
+        guard wantsToListen, listener == nil else { return }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: Self.port)!)
         parameters.allowLocalEndpointReuse = true
@@ -124,15 +139,25 @@ nonisolated final class OBSOverlayServer: @unchecked Sendable {
             let listener = try NWListener(using: parameters)
             listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
             listener.stateUpdateHandler = { [weak self] state in
-                if case .failed(let error) = state {
-                    self?.problem = "The OBS page couldn't start on port \(Self.port): \(error.localizedDescription)"
+                switch state {
+                case .ready: self?.onProblem?(nil)
+                case .failed(let error): self?.listeningFailed(error)
+                default: break
                 }
             }
             listener.start(queue: queue)
             self.listener = listener
         } catch {
-            problem = "The OBS page couldn't start: \(error.localizedDescription)"
+            listeningFailed(error)
         }
+    }
+
+    /// Usually another app, or a second Mova, has the port. Try again until it's free.
+    private func listeningFailed(_ error: Error) {
+        listener?.cancel()
+        listener = nil
+        onProblem?("The OBS page can't use port \(Self.port): \(error.localizedDescription). Mova keeps trying.")
+        queue.asyncAfter(deadline: .now() + 5) { [weak self] in self?.listen() }
     }
 
     private func accept(_ connection: NWConnection) {

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Sample iPhone screens for the README recording</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 393px; height: 852px; overflow: hidden; background: #fff; color: #111; font: 17px/1.45 "PingFang TC", system-ui, sans-serif; }
+  section { display: none; width: 393px; height: 852px; padding: 76px 20px 40px; }
+  h1 { font-size: 27px; line-height: 1.3; margin-bottom: 26px; }
+  .chat { background: #f2f2f7; }
+  .chat p { width: fit-content; max-width: 292px; padding: 13px 17px; border-radius: 21px; background: #fff; margin-bottom: 34px; }
+  .chat p.me { margin-left: auto; background: #34c759; color: #fff; }
+  .menu { background: #fffaf2; }
+  .menu div { padding: 17px 0 25px; border-top: 1px solid #e4d9c6; }
+  .menu b { display: block; font-size: 21px; margin-bottom: 12px; }
+  .menu span { color: #6b5f4c; }
+  .train { background: #0b2a4a; color: #fff; }
+  .train p { font-size: 20px; margin-bottom: 40px; }
+</style>
+</head>
+<body>
+<section class="chat"><h1>週末的計畫</h1>
+  <p>你這個週末有空嗎？</p>
+  <p class="me">有啊，你想去哪裡？</p>
+  <p>我們去海邊看日落吧。</p>
+  <p class="me">好主意，我帶相機去。</p>
+  <p>晚上再一起吃海鮮。</p>
+  <p class="me">太好了，星期六見！</p>
+</section>
+<section class="menu"><h1>今日菜單</h1>
+  <div><b>紅燒牛肉麵</b><span>慢火燉煮八小時的牛肉湯</span></div>
+  <div><b>蔥油餅</b><span>外酥內軟，每天現做</span></div>
+  <div><b>芒果冰</b><span>夏天最受歡迎的甜點</span></div>
+  <div><b>熱茶</b><span>用餐時免費提供</span></div>
+</section>
+<section class="train"><h1>列車資訊</h1>
+  <p>往台南的列車將在第三月台出發。</p>
+  <p>因為下雨，列車晚了十分鐘。</p>
+  <p>請站在黃線後面等候。</p>
+  <p>車上不可以吸煙。</p>
+  <p>祝您旅途愉快。</p>
+</section>
+<script>document.querySelectorAll("section")[+(new URLSearchParams(location.search).get("page") || 0)].style.display = "block";</script>
+</body>
+</html>

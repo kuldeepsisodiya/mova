@@ -65,7 +65,7 @@ nonisolated enum PhoneCaptureError: LocalizedError {
 }
 
 /// AVCaptureSession wrapper. Frames are throttled, dropped while one is being processed,
-/// and converted to CGImage on the CPU with VideoToolbox before crossing into async code.
+/// and turned into an image only when the screen has changed (see `PhoneFrame`).
 nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
     /// The picture, drawn the moment each frame arrives. An AVCaptureVideoPreviewLayer
@@ -73,17 +73,13 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
     /// how low-latency mirroring apps such as MirrorAct do it.
     let displayLayer = AVSampleBufferDisplayLayer()
     private let queue = DispatchQueue(label: "app.mova.mac.capture", qos: .userInteractive)
-    /// Converting a frame for OCR happens here, never on the frame queue.
-    private let convertQueue = DispatchQueue(label: "app.mova.mac.convert", qos: .userInitiated)
     /// How far the newest frame trails the capture clock, in seconds.
     private var lagSamples: [Double] = []
     var pictureLag: Double? {
         lock.withLock { lagSamples.isEmpty ? nil : lagSamples.sorted()[lagSamples.count / 2] }
     }
     private let lock = NSLock()
-    private var throttle = FrameThrottle(framesPerSecond: 1.5)
-    private var busy = false
-    private var handler: (@Sendable (CGImage) async -> Void)?
+    private let reader = FrameReader()
     /// Plays the iPhone's sound. While a Mac reads an iPhone's screen, iOS sends the phone's
     /// audio to the Mac and mutes its own speaker (QuickTime behaves the same), so without
     /// this output the sound would simply be gone.
@@ -117,7 +113,7 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
         }
     }
 
-    func start(deviceID: String, framesPerSecond: Double, onFrame: @escaping @Sendable (CGImage) async -> Void) async throws {
+    func start(deviceID: String, onFrame: @escaping @Sendable (PhoneFrame) async -> Void) async throws {
         guard await Self.requestCameraAccess() else { throw PhoneCaptureError.cameraDenied }
         // The sound arrives as an audio capture stream, which macOS gates behind microphone
         // access. Without it the screen still works; only the sound is missing.
@@ -125,11 +121,7 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
             _ = await AVCaptureDevice.requestAccess(for: .audio)
         }
         guard let device = AVCaptureDevice(uniqueID: deviceID) else { throw PhoneCaptureError.deviceGone }
-        lock.withLock {
-            handler = onFrame
-            throttle = FrameThrottle(framesPerSecond: framesPerSecond)
-            busy = false
-        }
+        reader.start(onFrame: onFrame)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             queue.async { [self] in
                 do {
@@ -144,7 +136,9 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
     }
 
     func stop() {
-        lock.withLock { handler = nil; lagSamples.removeAll() }
+        reader.stop()
+        reader.clear()
+        lock.withLock { lagSamples.removeAll() }
         displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
         queue.async { [self] in
             if session.isRunning { session.stopRunning() }
@@ -186,6 +180,17 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
             if let tap = lock.withLock({ audioTap }), let pcm = LiveSpeech.pcmBuffer(from: sampleBuffer) { tap(pcm) }
             return
         }
+        receive(sampleBuffer)
+    }
+
+    /// Hands frames to `onFrame` without a device; `Benchmark` then calls `receive` itself.
+    func startReading(onFrame: @escaping @Sendable (PhoneFrame) async -> Void) {
+        reader.start(onFrame: onFrame)
+    }
+
+    func receive(_ sampleBuffer: CMSampleBuffer) {
+        // The camera session takes a moment to stop. Its last frames would leave a frozen picture.
+        guard reader.isReading else { return }
         // 1. The picture: show it now, not at its presentation time.
         Self.displayImmediately(sampleBuffer)
         let renderer = displayLayer.sampleBufferRenderer
@@ -194,29 +199,8 @@ nonisolated final class PhoneScreenCapture: NSObject, AVCaptureVideoDataOutputSa
         if !FeedMirror.shared.enqueue(sampleBuffer) { renderer.enqueue(sampleBuffer) }
         recordLag(sampleBuffer)
 
-        // 2. Reading: at most a few frames a second, one at a time, converted off this queue.
-        let handler: (@Sendable (CGImage) async -> Void)? = lock.withLock {
-            guard let handler, !busy, throttle.shouldAccept() else { return nil }
-            busy = true
-            return handler
-        }
-        guard let handler, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
-            if handler != nil { lock.withLock { busy = false } }
-            return
-        }
-        nonisolated(unsafe) let buffer = pixelBuffer
-        convertQueue.async { [self] in
-            var image: CGImage?
-            VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image)
-            guard let image else {
-                lock.withLock { busy = false }
-                return
-            }
-            Task { [self] in
-                await handler(image)
-                lock.withLock { busy = false }
-            }
-        }
+        // 2. Reading: a few times a second, off this queue.
+        if let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) { reader.offer(pixels) }
     }
 
     private func recordLag(_ sampleBuffer: CMSampleBuffer) {
